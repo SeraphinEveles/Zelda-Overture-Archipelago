@@ -1,0 +1,7 @@
+0.1.0
+- First release, for Zelda: Overture 1.7.4 on ZQuest Classic 3.0 Prerelease 248.
+- 198 checks: room items, special caves, heart container caves and shop items. The 13 money caves can be added with an option.
+- Options for the Triforce pieces needed, where keys, maps and compasses can be, an early sword, money caves and the Master Sword cave.
+- Later levels are in logic once you have enough hearts and good enough equipment.
+- In the quest: checks show the Archipelago icon, Link holds up what he receives, heart caves say how many hearts they need, and any-level keys are gone from shops.
+- PopTracker pack with automatic tracking, bomb walls and locked doors on the maps, and maps that follow Link.
