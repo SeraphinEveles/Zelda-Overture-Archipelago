@@ -75,13 +75,13 @@ Later levels are in logic once you are strong enough for them. You can still go 
 - Sword caves and medal caves keep their heart requirements, and the old man now says how many hearts you need.
 - Candles use magic, so they also need one of the magic rings.
 - Level 9 has no small keys. You need the Magic Key.
-- You start able to carry 99 rupees, so dearer shop items need a bigger wallet.
+- You start able to carry 99 rupees, so shop items that cost more than that need a bigger wallet.
 
 ## Changes to the quest
 
-`Zelda.Overture.AP.qst` is a copy of Zelda: Overture 1.7.4 made for Archipelago. Checks show the Archipelago icon, Link holds
-up what he receives, and shops no longer sell keys that work in any level. For normal play, use the original quest: in this
-version checks only give their items through Archipelago.
+`Zelda.Overture.AP.qst` is a copy of Zelda: Overture 1.7.4 made for Archipelago. Checks show the Archipelago icon, and Link
+holds up what he receives. For normal play, use the original quest: in this version checks only give their items through
+Archipelago.
 
 The script that connects the quest to the client is in `quest/archipelago.zs`.
 
@@ -107,18 +107,20 @@ See the `changelog/` folder.
 
 ## Credits
 
+Zelda: Overture, and this project, are by **Seraphin Eveles**. Thanks to:
+
 - **[ZQuest Classic](https://zquestclassic.com)** ([source](https://github.com/ZQuestClassic/ZQuestClassic)), formerly Zelda
   Classic, is the free, open source engine that runs this quest. Thanks to its main developers Emily and Connor Clark, its
-  original creators Phantom Menance and War Lord, and everyone who has worked on it. It is licensed under the GNU GPL v3 and is
+  original creators Phantom Menace and War Lord, and everyone who has worked on it. It is licensed under the GNU GPL v3 and is
   not included here; please download it from its own site.
-- **Zelda: Overture** is by Seraphin Eveles. It began from a mod by **warlock**.
+- **warlock** made the mod that Zelda: Overture started from.
 - **[Archipelago](https://github.com/ArchipelagoMW/Archipelago)** and **[PopTracker](https://poptracker.github.io)** make the
   multiworld and the tracker possible.
 - The Archipelago logo, shown in the quest and the tracker, is (c) 2022 by Krista Corkos and Christopher Wilson, licensed under
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). It is scaled down to fit.
 - **Nintendo** made The Legend of Zelda.
 
-The people and projects above are not involved in this one, so please report problems here and not to them.
+The people and projects in this list are not involved in this one, so please report problems here and not to them.
 
 ## License
 

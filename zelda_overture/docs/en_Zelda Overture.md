@@ -15,7 +15,6 @@ Collect the required Triforce pieces, defeat Ganon and reach Zelda.
 ## Good to know
 
 - Sword caves and medal caves keep their heart requirements. Items you receive never need hearts.
-- The shops no longer sell keys that work in any level.
 - Bomb walls and bombable caves are in logic once you have any sword, because enemies drop bombs.
 - Later levels are only in logic once you are strong enough. You can still go in early if you like.
 
@@ -32,4 +31,4 @@ Collect the required Triforce pieces, defeat Ganon and reach Zelda.
 
 - Candles need magic, so you also need any of the magic rings.
 - Level 9 has no small keys. You need the Magic Key.
-- You start able to carry 99 rupees, so dearer shop items need a bigger wallet.
+- You start able to carry 99 rupees, so shop items that cost more than that need a bigger wallet.

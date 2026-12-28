@@ -30,4 +30,4 @@ disconnected are sent the next time you connect. Type `/quest` in the client to 
 ## Credits
 
 [ZQuest Classic](https://zquestclassic.com) is the free, open source engine that runs this quest. Thanks to its developers
-Emily and Connor Clark, its original creators Phantom Menance and War Lord, and everyone who has worked on it.
+Emily and Connor Clark, its original creators Phantom Menace and War Lord, and everyone who has worked on it.
