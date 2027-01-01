@@ -66,7 +66,14 @@ class OvertureWorld(World):
 
     @property
     def active_locations(self) -> list[dict]:
-        return [loc for loc in LOCATIONS if loc["kind"] != "money" or self.options.money_caves]
+        return [loc for loc in LOCATIONS if (loc["kind"] != "money" or self.options.money_caves)
+                and (loc["kind"] != "shop" or self._shop_is_check(loc))]
+
+    def _shop_is_check(self, loc: dict) -> bool:
+        """Every shop item is on the same side of 255 rupees in all the shops that sell it."""
+        expensive = min(src[2] for src in loc["sources"]) > 255
+        return bool(self.options.shop_checks
+                    and (self.options.expensive_shop_checks if expensive else self.options.cheap_shop_checks))
 
     # --- items -------------------------------------------------------------------------------------------------
     def create_item(self, name: str) -> OvertureItem:
@@ -81,7 +88,7 @@ class OvertureWorld(World):
         return OvertureItem(name, cls, ITEM_IDS[name], self.player)
 
     def get_filler_item_name(self) -> str:
-        return self.random.choice(("5 Rupees", "Bomb", "Heart"))
+        return self.random.choices(("100 Rupees", "30 Rupees", "5 Rupees", "Bomb"), (70, 15, 5, 10))[0]
 
     def _stays_home(self, name: str) -> bool:
         if name.startswith(("Small Key", "Boss Key")):
@@ -92,8 +99,16 @@ class OvertureWorld(World):
 
     def create_items(self) -> None:
         self.local_dungeon_items = []
-        for loc in self.active_locations:
-            item = self.create_item(loc["item"])
+        names = [loc["item"] for loc in self.active_locations]
+        # Shops that are not checks are empty, so their gear takes the place of some filler.
+        for loc in LOCATIONS:
+            if loc["kind"] == "shop" and not self._shop_is_check(loc) and loc["item"] not in FILLER:
+                names[names.index("5 Rupees" if "5 Rupees" in names else "Bomb")] = loc["item"]
+        # 100 rupees is the main filler: most 5 rupee pickups and half of the bombs turn into it.
+        filler = {"5 Rupees": (("100 Rupees", "30 Rupees", "5 Rupees"), (75, 15, 10)), "Bomb": (("100 Rupees", "Bomb"), (50, 50))}
+        names = [self.random.choices(*filler[name])[0] if name in filler else name for name in names]
+        for name in names:
+            item = self.create_item(name)
             if self._stays_home(item.name):
                 self.local_dungeon_items.append(item)
             else:
@@ -207,4 +222,7 @@ class OvertureWorld(World):
     def fill_slot_data(self) -> dict[str, Any]:
         return {"triforce_pieces_required": self.options.triforce_pieces_required.value,
                 "money_caves": self.options.money_caves.value, "no_any_keys": 1,
+                "shop_checks": self.options.shop_checks.value,
+                "cheap_shop_checks": int(self.options.shop_checks and self.options.cheap_shop_checks),
+                "expensive_shop_checks": int(self.options.shop_checks and self.options.expensive_shop_checks),
                 "seed_id": self.random.randrange(1, 200000), "protocol": 1}

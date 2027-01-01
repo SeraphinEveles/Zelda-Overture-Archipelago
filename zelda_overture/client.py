@@ -2,7 +2,7 @@
 
 The quest connects to ws://127.0.0.1:17794 and both sides exchange short text messages:
   quest -> client   HELLO <seed> <items received> | CHECK <code> | GOAL | MAP <level, 0 = overworld>
-  client -> quest   SEED <id> <triforce> <money caves> <no any-level keys> | ITEM <index> <code> | DONE <code> | TEXT <message>
+  client -> quest   SEED <id> <triforce> <money caves> <no any-level keys> <shop checks> | ITEM <index> <code> | DONE <code> | TEXT <message>
 """
 import asyncio
 import logging
@@ -25,8 +25,15 @@ def ascii_text(text: str, limit: int = 60) -> str:
 class OvertureCommandProcessor(ClientCommandProcessor):
     def _cmd_quest(self) -> None:
         """Show whether the quest is connected."""
-        self.output("The quest is connected." if self.ctx.quest else
-                    "The quest is not connected. Start Zelda: Overture AP in ZQuest Classic and load your save.")
+        if not self.ctx.quest:
+            self.output("The quest is not connected. Start Zelda: Overture AP in ZQuest Classic and load your save.")
+        elif self.ctx.warned_seed and not self.ctx.quest_ready:
+            self.output("The quest is connected, but its save file belongs to a different seed. "
+                        "Start a new save file for this one.")
+        elif not self.ctx.quest_ready:
+            self.output("The quest is connected. Waiting for the Archipelago server.")
+        else:
+            self.output("The quest is connected.")
 
 
 class OvertureContext(CommonContext):
@@ -67,7 +74,7 @@ class OvertureContext(CommonContext):
             asyncio.create_task(self.tell(f"TEXT Sent {item} to {self.player_names[args['receiving']]}"))
 
     async def disconnect(self, allow_autoreconnect: bool = False) -> None:
-        self.quest_ready = False
+        self.quest_ready = self.warned_seed = False
         await super().disconnect(allow_autoreconnect)
 
     # --- quest side ---
@@ -92,7 +99,8 @@ class OvertureContext(CommonContext):
                 await self.tell("TEXT Wrong save file for this seed!")
             return
         await self.tell(f"SEED {self.slot_data['seed_id']} {self.slot_data['triforce_pieces_required']} "
-                        f"{self.slot_data['money_caves']} {self.slot_data.get('no_any_keys', 0)}")
+                        f"{self.slot_data['money_caves']} {self.slot_data.get('no_any_keys', 0)} "
+                        f"{self.shop_mode()}")
         if not seed:
             return  # a new save file: it stores the seed and says HELLO again
         if not self.quest_ready:
@@ -122,6 +130,13 @@ class OvertureContext(CommonContext):
             new = self.quest_checks & self.missing_locations
             if new:
                 await self.check_locations(new)
+
+    def shop_mode(self) -> int:
+        """0 = no shop checks, 1 = all of them, 2 = only the cheap items, 3 = only the expensive ones."""
+        if not self.slot_data.get("shop_checks", 1):
+            return 0
+        cheap, expensive = (self.slot_data.get(f"{kind}_shop_checks", 1) for kind in ("cheap", "expensive"))
+        return (1 if expensive else 2) if cheap else (3 if expensive else 0)
 
     async def push_level(self) -> None:
         """Share which level Link is in, so a tracker can show the right map."""

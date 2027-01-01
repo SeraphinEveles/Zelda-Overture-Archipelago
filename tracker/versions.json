@@ -1,6 +1,17 @@
 {
   "versions": [
     {
+      "package_version": "1.0.0",
+      "download_url": "https://github.com/SeraphinEveles/Zelda-Overture-Archipelago/releases/download/PT1.0.0/zelda-overture-tracker.zip",
+      "sha256": "2a5265cdd648211ea4e4599871a93c938ade01c902421d24507d984b0b28649e",
+      "changelog": [
+        "Dungeon maps show bomb walls with the game's own tiles.",
+        "Walls you can walk through have a white square, and staircases have matching letters.",
+        "Separate settings for cheap and expensive shop checks.",
+        "Key logic counts bombing around locked doors."
+      ]
+    },
+    {
       "package_version": "0.1.0",
       "download_url": "https://github.com/SeraphinEveles/Zelda-Overture-Archipelago/releases/download/PT0.1.0/zelda-overture-tracker.zip",
       "sha256": "e131c2702f487a56c6506cb003348574ddb2164baa9895f4e9ff0a61a77f24a8",

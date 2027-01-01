@@ -4,13 +4,17 @@
 
 - Every item lying in a room, including keys, maps, bombs and rupees.
 - Every special item cave and room, the four heart container caves, the Power Bracelet and the 1/2 magic room.
-- The first purchase of each different shop item. One-time upgrades then leave every shop; everyday goods stay on sale.
+- The first purchase of each different shop item. Shops sell nothing else, and an item leaves every
+  shop once it is bought. Turn off `cheap_shop_checks` (up to 255 rupees), `expensive_shop_checks`
+  (over 255) or `shop_checks` (all of them) to leave those places empty. The normal shop items are then still in the
+  item pool, in place of some rupees and bombs. The potion shop is the exception: it sells ordinary
+  potions once its checks are bought, or from the start if they are not checks.
 
 The slash room in Level 1 is optional and gives you the slash as normal. Enemy drops are not checks. The 13 money caves are only checks if you turn on `money_caves`.
 
 ## What is the goal?
 
-Collect the required Triforce pieces, defeat Ganon and reach Zelda.
+Collect the required Triforce pieces, defeat Ganon and touch Zelda.
 
 ## Good to know
 
@@ -30,5 +34,9 @@ Collect the required Triforce pieces, defeat Ganon and reach Zelda.
 | 9 | 13 | Magic or better | Red or better |
 
 - Candles need magic, so you also need any of the magic rings.
+- Bombing around locked doors is in logic. Keys count as enough for a room when you can get there whichever doors you
+  spent them on.
+- 100 rupees is the most common filler item.
+- If Link loses gear he was sent, such as a shield to a Like Like, he gets it back the next time the quest connects.
 - Level 9 has no small keys. You need the Magic Key.
 - You start able to carry 99 rupees, so shop items that cost more than that need a bigger wallet.

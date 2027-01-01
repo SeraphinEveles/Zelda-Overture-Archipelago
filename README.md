@@ -3,16 +3,16 @@
 An [Archipelago](https://archipelago.gg) multiworld implementation for **Zelda: Overture**, a ZQuest Classic custom quest by
 Seraphin Eveles, based on the original Legend of Zelda.
 
-**Version 0.1.0**, the first release. If something goes wrong, please report it as an issue. The later levels are the part
-most likely to need balancing.
+**Version 1.0.** If something goes wrong, please report it as an issue.
 
 ## What is randomized
 
 - **Checks:** 198 in total, or 211 with money caves. They are the items lying in rooms (keys, maps, bombs and rupees too),
-  special item caves, heart container caves, and the first purchase of each different shop item.
+  special item caves, heart container caves, and the first purchase of each different shop item. Shop checks can be turned
+  off, all of them or only the cheap or expensive ones.
 - **Items:** swords, shields, rings, tools, heart containers, Triforce pieces, keys, maps and compasses, and everything else
   those places held.
-- **Goal:** collect the Triforce pieces you need, defeat Ganon and reach Zelda.
+- **Goal:** collect the Triforce pieces you need, defeat Ganon and touch Zelda.
 
 The slash room in Level 1 is optional and works as in the normal quest.
 
@@ -53,8 +53,14 @@ disconnected are sent the next time you connect. Type `/quest` in the client to 
 | Dungeon Keys | Small keys and boss keys can be anywhere (default), or only in their own level. |
 | Maps and Compasses | Can be anywhere (default), or only in their own level. |
 | Early Local Sword | Puts the Wooden Sword in your own game, within reach from the start. On by default. |
+| Shop Checks | Makes the first purchase of each of the 18 shop items a check. On by default. When off, all shops but the potion shop are empty. |
+| Cheap Shop Checks | The same for only the 11 items that cost up to 255 rupees. On by default. |
+| Expensive Shop Checks | The same for only the 7 items that cost more than 255 rupees. On by default. |
 | Money Caves | Makes the 13 "It's a secret to everybody" caves checks. Off by default. |
 | Master Sword Cave Can Hold Progression | That cave needs all 16 hearts, so it only holds filler unless you turn this on. |
+
+Shops sell only checks, and an item leaves every shop once it is bought. The potion shop is the exception: it sells ordinary
+potions once its checks are bought. Gear from shops that are not checks goes into the item pool instead.
 
 ## Logic
 
@@ -72,6 +78,8 @@ Later levels are in logic once you are strong enough for them. You can still go 
 | 9 | 13 | Magic or better | Red or better |
 
 - Bomb walls and bombable caves need any sword, because enemies drop bombs.
+- Bombing around locked doors is in logic. Keys count as enough for a room when you can get there whichever doors you spent
+  them on.
 - Sword caves and medal caves keep their heart requirements, and the old man now says how many hearts you need.
 - Candles use magic, so they also need one of the magic rings.
 - Level 9 has no small keys. You need the Magic Key.
@@ -87,8 +95,9 @@ The script that connects the quest to the client is in `quest/archipelago.zs`.
 
 ## Tracker
 
-There is a map tracker for [PopTracker](https://poptracker.github.io) (0.26.2 or newer) with automatic tracking. It marks bomb
-walls and locked doors, and changes maps as you enter and leave dungeons.
+There is a map tracker for [PopTracker](https://poptracker.github.io) (0.26.2 or newer) with automatic tracking. The dungeon
+maps show bomb walls blown open, a white square on walls you can walk through (only on the side that works), and matching
+letters on staircases that lead to each other. The map changes as you enter and leave dungeons.
 
 1. Download `zelda-overture-tracker.zip` from the newest Poptracker release on the [releases page](https://github.com/SeraphinEveles/Zelda-Overture-Archipelago/releases) and put it in
    PopTracker's `packs` folder.

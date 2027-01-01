@@ -41,6 +41,25 @@ class MoneyCaves(Toggle):
     display_name = "Money Caves"
 
 
+class ShopChecks(DefaultOnToggle):
+    """Makes the first purchase of each different shop item a check. Shops sell nothing else, except ordinary potions.
+    The normal shop items are always in the item pool, taking the place of rupees and bombs where needed.
+    When off, every shop but the potion shop is empty, whatever the two options below say."""
+    display_name = "Shop Checks"
+
+
+class CheapShopChecks(DefaultOnToggle):
+    """Makes the 11 shop items that cost up to 255 rupees checks. Needs Shop Checks to be on.
+    When off, those places in the shops are empty, but the potion shop sells ordinary potions."""
+    display_name = "Cheap Shop Checks"
+
+
+class ExpensiveShopChecks(DefaultOnToggle):
+    """Makes the 7 shop items that cost more than 255 rupees checks. Needs Shop Checks to be on.
+    When off, those places in the shops are empty."""
+    display_name = "Expensive Shop Checks"
+
+
 class MasterSwordProgression(Toggle):
     """Allows the Master Sword cave to hold an important item. That cave needs all 16 hearts, so by default it
     only holds filler."""
@@ -54,4 +73,7 @@ class OvertureOptions(PerGameCommonOptions):
     maps_and_compasses: MapsAndCompasses
     early_local_sword: EarlyLocalSword
     money_caves: MoneyCaves
+    shop_checks: ShopChecks
+    cheap_shop_checks: CheapShopChecks
+    expensive_shop_checks: ExpensiveShopChecks
     master_sword_progression: MasterSwordProgression

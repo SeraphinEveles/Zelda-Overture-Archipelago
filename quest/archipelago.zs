@@ -11,7 +11,7 @@ const int AP_FADE = 64;
 const int AP_HALFMAGIC_SCREEN = 0x60;
 const int AP_TEXT_FRAMES = 240;
 const int AP_HOLD_FRAMES = 100;
-const int AP_WANT_HOLD = 63;     // spare last slot of apText: set when a check was picked up without Link holding it up
+const int AP_WANT_HOLD = 63;     // spare last slot of apText: 1 when a check was picked up without Link holding it up, 2 when he holds up the original item
 
 // Saved with the game: 0 = items received, 1 = seed, 2 = Triforce pieces needed, 3 = half magic received, 4 = money caves are checks
 int apSave[5];
@@ -34,14 +34,50 @@ int apNum(char32[] m, int nth)
 	return v;
 }
 
-void apHello() { char32 b[32]; sprintf(b, "HELLO %d %d", apSave[1], apSave[0]); apSend(b); }
+// Always asks for the whole list of received items again: what Link already got is only checked, see apMissing().
+void apHello() { char32 b[32]; sprintf(b, "HELLO %d 0", apSave[1]); apSend(b); }
+
+// Gear Link was sent but does not have. Rupees, bombs, hearts, containers and potions can't be checked this way,
+// and the Mushroom is gone once it has been traded.
+bool apMissing(int id)
+{
+	switch (id)
+	{
+		case 1: case 2: case 3: case 9: case 28: case 29: case 30: case 48: case 58: case 86: case 87: return false;
+		case 12: if (Hero->Item[90]) return false;
+	}
+	return id > 0 && id < 256 && !Hero->Item[id];
+}
 void apCheck(int code) { char32 b[32]; sprintf(b, "CHECK %d", code); apSend(b); }
 
-// Items the quest removes from shops once bought (TwilightKnight's script)
-bool apOneTimeBuy(int id)
+// apSave[4]: 1 = money caves are checks, 2 = shops are not, 4 = cheap shop items are not, 8 = expensive ones are not, 16 = Zelda was reached
+bool apShopCheck(int id)
 {
-	switch (id) { case 10: case 13: case 14: case 17: case 18: case 68: case 75: case 76: case 99: case 106: case 122: return true; }
-	return false;
+	int off = 4;                    // the items over 255 rupees: Silver Arrow, Red Ring, Long Bow, Giant Quiver, Whisp Ring, Magic Bomb Bag, Whimsical Ring
+	if (id == 14 || id == 18 || id == 68 || id == 76 || id == 99 || id == 106 || id == 122) off = 8;
+	return !(apSave[4] & (2 | off));
+}
+// The client sends 0 = no shop checks, 1 = all, 2 = only the cheap items, 3 = only the expensive ones.
+int apShopBits(int mode) { if (mode == 0) return 2; if (mode == 2) return 8; if (mode == 3) return 4; return 0; }
+
+// Shops only sell checks. Everything else, and every check already bought, is taken off the counter.
+// The potion shop is the exception: once its checks are bought (or when they are not checks) it sells ordinary potions.
+void apClearShops()
+{
+	int shops[] = {0, 1, 2, 3, 5, 9, 10, 11, 12, 14, 16};           // not 4, the potion shop, or the "take one" caves
+	for (int n = 0; n < 11; ++n)
+	{
+		shopdata shop = Game->LoadShopData(shops[n]);
+		int k = 0;                      // what is left moves up: the game shows nothing at all when the first place is empty
+		for (int i = 0; i < 3; ++i)
+		{
+			int id = shop->Item[i];
+			if (id <= 0 || id == 9 || !apShopCheck(id) || apBought[id]) continue;     // 9: the any-level key is never a check
+			int price = shop->Price[i];
+			shop->Item[k] = id; shop->Price[k] = price; shop->HasItem[k] = true; ++k;
+		}
+		for (; k < 3; ++k) { shop->Item[k] = -1; shop->Price[k] = 0; shop->HasItem[k] = false; }
+	}
 }
 
 // Every room keeps its own "item taken" flags, so checks made offline are never lost.
@@ -84,7 +120,7 @@ void apGiveLevelItem(int code)
 		case 3: Game->LItems[lv] |= LI_BOSSKEY; break;
 		case 4: Game->LItems[lv] |= LI_TRIFORCE; break;
 	}
-	Audio->PlaySound(SFX_PICKUP);
+	Audio->PlaySound(Game->LoadItemData(AP_BLANK)->PickupSound);
 }
 
 // Drops the item on Link, so counters, containers and equipping all work as usual.
@@ -107,7 +143,7 @@ bool apGiveItem(int id)
 	}
 	unless (taken) it->Remove();
 	d->MinHearts = hearts; d->PScript = pscript;
-	return taken;
+	return taken && !apMissing(id);
 }
 
 int apTriforce() { int n = 0; for (int l = 1; l <= 8; ++l) if (Game->LItems[l] & LI_TRIFORCE) ++n; return n; }
@@ -182,11 +218,12 @@ generic script AP_Pickup
 			if (it->Misc[AP_MARK] == 1) continue;
 			int id = Game->EventData[GENEV_ITEMCOL_ID];
 			int flags = Game->EventData[GENEV_ITEMCOL_PICKUP];
-			if (flags & AP_SHOPITEM)
+			// special item caves carry the shop flag too, so rule them out first
+			if ((flags & AP_SHOPITEM) && !(flags & (AP_ONETIME | AP_ONETIME2)))
 			{
-				if (apBought[id]) continue;             // already checked: the shop sells the real thing
+				if (apBought[id] || !apShopCheck(id)) continue;     // an ordinary potion
 				apBought[id] = true;
-				if (apOneTimeBuy(id)) { removeTheseItems[id] = true; removeItemsFromShops(); }
+				apClearShops();
 				Game->EventData[GENEV_ITEMCOL_ID] = AP_BLANK;
 				apCheck(20000 + id);
 			}
@@ -199,7 +236,7 @@ generic script AP_Pickup
 					itemsprite other = Screen->LoadItem(i);
 					if (other != it && (other->Pickup & AP_ONETIME2)) other->Pickup = AP_DUMMY | AP_ONETIME | AP_FADE;
 				}
-			unless (flags & AP_HOLDUP) apText[AP_WANT_HOLD] = 1;
+			apText[AP_WANT_HOLD] = flags & AP_HOLDUP ? 2 : 1;
 		}
 	}
 }
@@ -209,7 +246,7 @@ generic script AP_Client
 	void run()
 	{
 		int retry = 0; bool greeted = false; bool ready = false; int scan = 0;
-		int queue[0]; bool goal = false; int retrySeed = 0;
+		int queue[0]; int retrySeed = 0;
 		int holdTimer = 0; int shown = -1; int sentLevel = -1; apText[AP_WANT_HOLD] = 0;
 		while (true)
 		{
@@ -228,7 +265,8 @@ generic script AP_Client
 					if (m[0] == 'S')                    // SEED id triforce moneycaves
 					{
 						int seed = apNum(m, 1);
-						if (apSave[1] == 0) { apSave[1] = seed; apSave[2] = apNum(m, 2); apSave[4] = apNum(m, 3); if (apNum(m, 4) == 1) { removeTheseItems[9] = true; removeItemsFromShops(); } apHello(); }
+						if (apSave[1] == 0) { apSave[1] = seed; apSave[2] = apNum(m, 2); apSave[4] = (apNum(m, 3) > 0 ? 1 : 0) + apShopBits(apNum(m, 5));
+							apClearShops(); apHello(); }
 						else if (apSave[1] == seed && !ready) { ready = true; apResetSent(); scan = 0; }
 					}
 					else if (m[0] == 'I') { ArrayPushBack(queue, apNum(m, 1)); ArrayPushBack(queue, apNum(m, 2)); }
@@ -238,7 +276,7 @@ generic script AP_Client
 						if (code >= 20000 && !apBought[code - 20000])
 						{
 							apBought[code - 20000] = true;
-							if (apOneTimeBuy(code - 20000)) { removeTheseItems[code - 20000] = true; removeItemsFromShops(); }
+							apClearShops();
 						}
 					}
 					else if (m[0] == 'T')               // TEXT message
@@ -250,7 +288,7 @@ generic script AP_Client
 				}
 			}
 			// --- Link holds up what he gets ---
-			if (apText[AP_WANT_HOLD]) { apText[AP_WANT_HOLD] = 0; if (apHoldUp(AP_BLANK)) holdTimer = AP_HOLD_FRAMES; }
+			if (apText[AP_WANT_HOLD] == 1) { apText[AP_WANT_HOLD] = 0; if (apHoldUp(AP_BLANK)) holdTimer = AP_HOLD_FRAMES; }
 			unless (apHolding()) holdTimer = 0;
 			else if (holdTimer > 0 && --holdTimer == 0 && (Hero->Action == LA_HOLD1LAND || Hero->Action == LA_HOLD2LAND)) Hero->Action = LA_NONE;   // before the engine restarts the music
 			// --- received items, one at a time ---
@@ -272,6 +310,7 @@ generic script AP_Client
 					else done = apGiveItem(code);
 					if (done) apSave[0]++;
 				}
+				else if (idx < apSave[0] && apMissing(code)) done = apGiveItem(code);   // sent before, but Link lost it
 				if (done)
 				{
 					ArrayPopFront(queue); ArrayPopFront(queue);
@@ -280,12 +319,11 @@ generic script AP_Client
 				}
 			}
 			// --- checks and rules ---
-			if (apSave[4]) apEmptyMoneyCaves();
+			if (apSave[4] & 1) apEmptyMoneyCaves();
 			if (--scan <= 0) { scan = 30; if (ready) apScanRooms(); }
 			if (Game->LoadMapData(2, AP_HALFMAGIC_SCREEN)->State[ST_SPECIALITEM] && !apSave[3]) Game->Generic[GEN_MAGICDRAINRATE] = 2;
 			if (apSave[1] && apTriforce() >= apSave[2]) { mapdata gate = Game->LoadMapData(3, 0x6E); gate->RoomType = 0; gate->Guy = 0; gate->String = 0; }
-			if (Game->GetCurMap() == 3 && Game->GetCurScreen() == 0x3A && Game->GetCurLevel() == 9) goal = true;
-			if (goal && ready && scan == 30) apSend("GOAL");
+			if ((apSave[4] & 16) && ready && scan == 30) apSend("GOAL");     // Zelda was reached while the client was away
 			unless (ready) sentLevel = -1;
 			else if (Game->GetCurLevel() != sentLevel)      // lets a tracker follow Link from map to map
 			{
@@ -337,6 +375,8 @@ generic script AP_Icons
 		while (true)
 		{
 			WaitTo(SCR_TIMING_PRE_DRAW, true);
+			// The engine has already chosen what Link holds up by the time a check is swapped in: correct it before it is drawn.
+			if (apText[AP_WANT_HOLD] == 2) { apText[AP_WANT_HOLD] = 0; if (apHolding()) Hero->HeldItem = AP_BLANK; }
 			if (--timer <= 0 || map != Game->GetCurDMap() || screen != Game->GetCurScreen())
 			{
 				timer = 60; map = Game->GetCurDMap(); screen = Game->GetCurScreen(); apColorIcon();
@@ -348,12 +388,12 @@ generic script AP_Icons
 				if (it->OriginalTile == AP_TILE)
 				{
 					// The game leaves a money cave's rupee lying there once it has paid out: clear it away.
-					if ((it->Pickup & AP_DUMMY) && !(it->Pickup & AP_ONETIME)) { it->Remove(); --i; apText[AP_WANT_HOLD] = 1; }
+					if ((it->Pickup & AP_DUMMY) && !(it->Pickup & AP_ONETIME)) { it->Remove(); --i; apText[AP_WANT_HOLD] = 1; Audio->PlaySound(Game->LoadItemData(AP_BLANK)->PickupSound); }
 					continue;
 				}
 				bool check = false;
-				if (it->Pickup & AP_SHOPITEM) check = !apBought[it->ID];
-				else if (it->Pickup & AP_DUMMY) check = apSave[4] && (it->Pickup & AP_ONETIME);   // money caves
+				if ((it->Pickup & AP_SHOPITEM) && !(it->Pickup & (AP_ONETIME | AP_ONETIME2))) check = apShopCheck(it->ID) && !apBought[it->ID];
+				else if (it->Pickup & AP_DUMMY) check = (apSave[4] & 1) && (it->Pickup & AP_ONETIME);   // money caves
 				else check = it->Pickup & (AP_ONETIME | AP_ONETIME2);
 				unless (check) continue;
 				it->OriginalTile = AP_TILE; it->Tile = AP_TILE; it->CSet = AP_CSET; it->FlashCSet = AP_CSET; it->NumFrames = 1; it->ASpeed = 0;
@@ -363,10 +403,92 @@ generic script AP_Icons
 	}
 }
 
+// ----- Menu -----
+// The quest links its menu slots by hand, for items found in the usual order, and the cursor cannot pass the
+// display-only slots. So link the slots Link can equip from by what he owns instead. Left and right read like text: past
+// the end of a row comes the next one. Up and down go to the next row that has something in it. Both wrap around.
+bool apMenuSlot(subscreenwidget s)
+{
+	return s->Type == SUBWIDG_ITEMSLOT && s->GenFlags[SUBW_GENFL_SELECTABLE] && !s->Flags[1] && s->Y >= 0;   // flag 1: display only
+}
+
+void apFixMenu()
+{
+	subscreendata menu = Game->LoadASubData(0);
+	unless (menu) return;
+	subscreenpage page = menu->Pages[0];
+	subscreenwidget all[0]; subscreenwidget owned[0];
+	for (int i = 0; i < page->NumWidgets; ++i)
+	{
+		subscreenwidget s = page->Widgets[i];
+		unless (apMenuSlot(s)) continue;
+		ArrayPushBack(all, s);
+		if (s->EquipItem > -1) ArrayPushBack(owned, s);
+	}
+	for (int i = 0; i < SizeOfArray(all); ++i)
+	{
+		subscreenwidget s = all[i];
+		int to[4]; int best[4];
+		for (int d = 0; d < 4; ++d) { to[d] = s->Pos; best[d] = 100000; }
+		for (int k = 0; k < SizeOfArray(owned); ++k)
+		{
+			subscreenwidget o = owned[k];
+			if (o == s) continue;
+			int v[4];
+			v[DIR_RIGHT] = (o->Pos - s->Pos + 256) % 256;       // the slots are numbered in reading order
+			v[DIR_LEFT] = (s->Pos - o->Pos + 256) % 256;
+			int dy = o->Y - s->Y; int side = Abs(o->X - s->X) / 32;
+			if (Abs(dy) <= 6) { v[DIR_UP] = 100000; v[DIR_DOWN] = 100000; }
+			else { v[DIR_DOWN] = ((dy + 256) % 256) * 8 + side; v[DIR_UP] = ((256 - dy) % 256) * 8 + side; }
+			for (int d = 0; d < 4; ++d) if (v[d] < best[d]) { best[d] = v[d]; to[d] = o->Pos; }
+		}
+		for (int d = 0; d < 4; ++d) s->PosDirs[d] = to[d];
+	}
+}
+
+// Nothing changes while the menu is open, so it is enough to keep the links up to date during play.
+generic script AP_Menu
+{
+	void run()
+	{
+		int last = -1;
+		while (true)
+		{
+			int now = 0; subscreendata menu = Game->LoadASubData(0);
+			if (menu)
+			{
+				subscreenpage page = menu->Pages[0];
+				for (int i = 0; i < page->NumWidgets; ++i)
+					if (apMenuSlot(page->Widgets[i]) && page->Widgets[i]->EquipItem > -1) now = (now * 3 + i + 1) % 65521;
+			}
+			if (now != last) { last = now; apFixMenu(); }
+			Waitframes(4);
+		}
+	}
+}
+
 void apStart()
 {
 	apHeartTexts();
+	apClearShops();
 	genericdata a = Game->LoadGenericData(Game->GetGenericScript("AP_Pickup")); unless (a->Running) a->Running = true;
 	genericdata b = Game->LoadGenericData(Game->GetGenericScript("AP_Client")); unless (b->Running) b->Running = true;
 	genericdata c = Game->LoadGenericData(Game->GetGenericScript("AP_Icons")); unless (c->Running) c->Running = true;
+	genericdata d = Game->LoadGenericData(Game->GetGenericScript("AP_Menu")); unless (d->Running) d->Running = true;
+}
+
+// Runs when the game stops. Touching Zelda stops it with Link in his winning pose, right before the ending: that is the goal.
+global script onExit
+{
+	void run() { if (Hero->Action == LA_WINNING) { apSave[4] |= 16; apSend("GOAL"); } }
+}
+
+// Runs when a save is loaded from the file menu. The shops are back to full stock by then, and "continueGame" only
+// runs after Save and Continue or a Game Over.
+global script onSaveLoad
+{
+	void run()
+	{
+		apStart();
+	}
 }

@@ -1,0 +1,16 @@
+1.0.0
+- New options: shop checks can be turned off, all of them or only the cheap ones (up to 255 rupees) or the expensive ones (over 255).
+- Shops only sell checks, and an item leaves every shop once it is bought. The potion shop sells ordinary potions after its checks.
+- Gear from shops that are not checks goes into the item pool.
+- 100 rupees is now the most common filler item.
+- Logic: bombing around locked doors counts. This mostly helps in Levels 3 and 4.
+- The goal is sent when Link touches Zelda, not when he enters her room.
+- Fixed checks that gave Link the original item as well, after loading an older save.
+- Fixed shops restocking after a save is loaded.
+- Fixed the item menu: every item can be reached, in all four directions.
+- Fixed Link holding up the original item instead of the Archipelago icon.
+- Money caves play the item sound.
+- If Link is missing gear he was sent, such as a shield a Like Like ate, he gets it back the next time the quest connects.
+- The client's /quest command says when a save file belongs to a different seed.
+- Tracker: bomb walls use the game's own tiles, walls you can walk through have a white square, and staircases have matching letters.
+- Tracker: shops show the right checks.
